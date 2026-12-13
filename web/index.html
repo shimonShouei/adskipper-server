@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AdSkipper radio (POC)</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 12px;background:#0f1115;color:#e8e8e8}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#999;font-size:13px;margin-bottom:14px}
+.card{background:#1a1d24;border-radius:10px;padding:12px;margin:10px 0}
+ul{list-style:none;padding:0;margin:0}li.st{display:flex;align-items:center;gap:10px;padding:10px;margin:6px 0;border-radius:8px;background:#232733;cursor:grab;border:2px solid transparent}
+li.st.playing{border-color:#4caf50}li.st .rank{width:22px;font-weight:bold;color:#aaa}li.st .name{flex:1;font-weight:600}
+.badge{padding:3px 8px;border-radius:12px;font-size:12px;font-weight:bold}.content{background:#2e7d32}.ad{background:#c62828}.offline,.warm{background:#555}
+.bar{width:90px;height:8px;background:#333;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#ff9800}
+button{background:#2d6cdf;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}button.sm{padding:2px 7px;background:#3a3f4d}
+#log{font-family:monospace;font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap}.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+label{font-size:14px}input[type=number]{width:50px}.muted{color:#888;font-size:12px}
+</style></head><body>
+<h1>📻 AdSkipper <span class="muted">POC</span></h1>
+<div class="sub">Rank your stations (drag or ▲▼). When the station you're on goes to ads, it jumps to your highest-ranked station that isn't in ads, and goes back when your preferred station's break ends.</div>
+<div class="card row">
+  <button id="play">▶ Start listening</button><button id="stop" class="sm">■ Stop</button>
+  <label><input type="checkbox" id="manual"> Manual override (no auto-switch)</label>
+  <label>Switch after <input type="number" id="nsec" value="2" min="0"> s of ads</label>
+  <label>Return after <input type="number" id="rsec" value="3" min="0"> s of content</label>
+</div>
+<div class="card"><div class="row" style="justify-content:space-between"><b>Your stations</b><span class="muted" id="now"></span></div><ul id="list"></ul>
+<div class="muted">Click a station name to play it (turns on manual override).</div></div>
+<div class="card"><b>Switch log</b><div id="log"></div></div>
+<div class="card"><b>Detected breaks (server)</b><div id="breaks" class="muted"></div></div>
+<audio id="audio" preload="none"></audio>
+<script>
+let rank=JSON.parse(localStorage.getItem('rank')||'["103fm","glz","kan_bet"]'), S={}, playing=null, started=false, adSince=null;
+const $=id=>document.getElementById(id), audio=$('audio');
+$('manual').checked=localStorage.getItem('manual')==='1';$('manual').onchange=()=>localStorage.setItem('manual',$('manual').checked?'1':'0');
+function logl(m){const t=new Date().toLocaleTimeString();$('log').textContent=`${t}  ${m}\n`+$('log').textContent}
+function play(sid,why){if(playing===sid)return;const from=playing;playing=sid;audio.src='/stream/'+sid+'?t='+Date.now();audio.play().catch(e=>logl('play blocked: '+e));
+  logl(`${from?S[from]?.name||from:'—'} → ${S[sid]?.name||sid}  (${why})`);render()}
+function save(){localStorage.setItem('rank',JSON.stringify(rank))}
+function mv(i,d){const j=i+d;if(j<0||j>=rank.length)return;[rank[i],rank[j]]=[rank[j],rank[i]];save();render()}
+let drag=null;
+function render(){const ul=$('list');ul.innerHTML='';rank.forEach((sid,i)=>{const s=S[sid]||{name:sid,state:'offline'};
+  const li=document.createElement('li');li.className='st'+(sid===playing?' playing':'');li.draggable=true;
+  const st=s.warming_up?'warm':(s.online===false?'offline':s.state);const lab={content:'CONTENT',ad:'ADS',offline:'OFFLINE',warm:'WARMING UP',offline_or_preroll:'WARMING UP'}[st]||st;
+  li.innerHTML=`<span class="rank">${i+1}</span><span class="name">${s.name}${sid===playing?' 🔊':''}</span>
+   <span class="badge ${st}">${lab}</span><span class="muted">${s.in_state_s!=null?Math.round(s.in_state_s)+'s':''}</span>
+   <div class="bar" title="p_ad (smoothed)"><i style="width:${Math.round(100*(s.p_smooth||0))}%"></i></div>
+   <span class="muted">${s.fp_match?'🔎 '+s.fp_match:''}</span><button class="sm">▲</button><button class="sm">▼</button>`;
+  const b=li.querySelectorAll('button');b[0].onclick=e=>{e.stopPropagation();mv(i,-1)};b[1].onclick=e=>{e.stopPropagation();mv(i,1)};
+  li.querySelector('.name').onclick=()=>{$('manual').checked=true;localStorage.setItem('manual','1');started=true;play(sid,'manual')};
+  li.ondragstart=()=>drag=i;li.ondragover=e=>e.preventDefault();li.ondrop=()=>{const x=rank.splice(drag,1)[0];rank.splice(i,0,x);save();render()};
+  ul.appendChild(li)});
+  const br=[];for(const sid of rank)for(const b of (S[sid]?.recent_breaks||[]))br.push(`${S[sid].name}: ${b.start_hms}–${b.end_hms} (${b.dur_s}s, max p ${b.max_p.toFixed(2)}${b.fp_hits.length?', fp: '+b.fp_hits.join(', '):''})`);
+  $('breaks').innerHTML=br.sort((a,b)=>a.split(': ')[1]<b.split(': ')[1]?1:-1).slice(0,15).join('<br>')||'none yet'}
+const ok=sid=>S[sid]&&S[sid].online&&!S[sid].warming_up&&S[sid].state==='content';
+function decide(){if(!started||$('manual').checked)return;const N=+$('nsec').value,R=+$('rsec').value;
+  const best=rank.find(ok);
+  if(!playing){play(best||rank[0],'start');return}
+  const cur=S[playing];const curAd=cur&&(cur.state==='ad'||!cur.online);
+  if(curAd){if(cur.state==='ad'&&cur.in_state_s<N)return;
+    if(best&&best!==playing)play(best,`${cur.name} in ${cur.online?'ads':'outage'}`);return}
+  // on content: return to a higher-ranked station once it's been back to content for R s
+  const i=rank.indexOf(playing);for(let k=0;k<i;k++){const s=S[rank[k]];if(ok(rank[k])&&s.in_state_s>=R){play(rank[k],`${s.name} back to content`);return}}}
+async function poll(){try{const r=await fetch('/state');const j=await r.json();S=j.stations;
+  $('now').textContent=`server tick ${j.detector_tick_ms} ms · ${new Date(j.time*1000).toLocaleTimeString()}`;decide();render()}catch(e){$('now').textContent='server unreachable'}}
+$('play').onclick=()=>{started=true;playing=null;decide();if(!playing||$('manual').checked)play(playing||rank.find(ok)||rank[0],'start')};
+$('stop').onclick=()=>{started=false;audio.pause();audio.src='';logl('stopped');playing=null;render()};
+setInterval(poll,1000);poll().then(()=>{if(new URLSearchParams(location.search).has('autostart'))$('play').click()});
+</script></body></html>

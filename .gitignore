@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+/logs/
+/panns_data/
+*.pth
+/app_web/
+*.apk
+.env
+*.env
+backup.env
+/bin/

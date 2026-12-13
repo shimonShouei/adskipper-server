@@ -1,0 +1,1021 @@
+{
+ "classifier": "panns_emb+lr",
+ "frame": "2 s window, 1 s hop, live-causal (decision for second s uses audio up to s+1)",
+ "smoothing": {
+  "smooth": 7,
+  "enter_s": 2,
+  "exit_s": 4
+ },
+ "fp_min_votes": 15,
+ "variants": {
+  "classifier_only": {
+   "threshold_on": 0.95,
+   "threshold_off": 0.712,
+   "silver_loho_pooled": {
+    "precision": 0.897,
+    "recall_ad_time_caught": 0.652,
+    "f1": 0.755,
+    "content_cut_pct": 0.98,
+    "ad_sec": 2010,
+    "content_sec": 15238
+   },
+   "silver_loho_per_station": {
+    "103fm": {
+     "precision": 0.933,
+     "recall_ad_time_caught": 0.79,
+     "f1": 0.855,
+     "content_cut_pct": 1.21,
+     "ad_sec": 1213,
+     "content_sec": 5687
+    },
+    "glz": {
+     "precision": 0.778,
+     "recall_ad_time_caught": 0.519,
+     "f1": 0.623,
+     "content_cut_pct": 1.16,
+     "ad_sec": 499,
+     "content_sec": 6385
+    },
+    "kan_bet": {
+     "precision": 0.93,
+     "recall_ad_time_caught": 0.312,
+     "f1": 0.467,
+     "content_cut_pct": 0.22,
+     "ad_sec": 298,
+     "content_sec": 3166
+    }
+   },
+   "gold": {
+    "precision": 0.855,
+    "recall_ad_time_caught": 0.816,
+    "f1": 0.835,
+    "content_cut_pct": 1.98,
+    "ad_sec": 397,
+    "content_sec": 2778
+   },
+   "gold_spots": [
+    {
+     "start": 279,
+     "end": 287,
+     "note": "Asaf Granit / Dekel kitchen",
+     "detected": false,
+     "latency_s": null,
+     "covered_pct": 0.0
+    },
+    {
+     "start": 287,
+     "end": 338,
+     "note": "'Dubale' – Welfare ministry campaign",
+     "detected": true,
+     "latency_s": 27,
+     "covered_pct": 47.0
+    },
+    {
+     "start": 339,
+     "end": 363,
+     "note": "Rabin Center museum",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 363,
+     "end": 399,
+     "note": "Duty Free / James Richardson",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 399,
+     "end": 415,
+     "note": "Black November",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 62.0
+    },
+    {
+     "start": 416,
+     "end": 431,
+     "note": "Melisron apartments",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 431,
+     "end": 456,
+     "note": "Pandor doors",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 96.0
+    },
+    {
+     "start": 816,
+     "end": 841,
+     "note": "Sport 1 channels",
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 52.0
+    },
+    {
+     "start": 841,
+     "end": 894,
+     "note": "'חצי חינם' supermarket",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 894,
+     "end": 911,
+     "note": "Beko",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 912,
+     "end": 919,
+     "note": "Richard Clayderman concert",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 922,
+     "end": 936,
+     "note": "Partner phones",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 936,
+     "end": 961,
+     "note": "Egg council",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 961,
+     "end": 982,
+     "note": "China shopping month",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 982,
+     "end": 990,
+     "note": "Gulliver travel",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1089,
+     "end": 1103,
+     "note": "Partner Direct Fiber (split out of forme",
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 14.0
+    },
+    {
+     "start": 1103,
+     "end": 1116,
+     "note": "Shufersal loan (part 1)",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1132,
+     "end": 1145,
+     "note": "Shufersal loan (part 2)",
+     "detected": true,
+     "latency_s": 7,
+     "covered_pct": 46.0
+    },
+    {
+     "start": 1145,
+     "end": 1157,
+     "note": "TV series package",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    }
+   ],
+   "gold_breaks": [
+    {
+     "start": 279,
+     "end": 456,
+     "n_spots": 7,
+     "detected": true,
+     "latency_s": 35,
+     "covered_pct": 76.0,
+     "release_after_end_s": 0
+    },
+    {
+     "start": 816,
+     "end": 990,
+     "n_spots": 8,
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 93.0,
+     "release_after_end_s": 10
+    },
+    {
+     "start": 1089,
+     "end": 1116,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 56.0,
+     "release_after_end_s": 3
+    },
+    {
+     "start": 1132,
+     "end": 1157,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 7,
+     "covered_pct": 72.0,
+     "release_after_end_s": 7
+    }
+   ],
+   "gold_live_equivalent": {
+    "precision": 0.898,
+    "recall_ad_time_caught": 0.816,
+    "f1": 0.855,
+    "content_cut_pct": 1.34,
+    "ad_sec": 397,
+    "content_sec": 2766
+   },
+   "gold_live_breaks": [
+    {
+     "start": 279,
+     "end": 456,
+     "n_spots": 7,
+     "detected": true,
+     "latency_s": 35,
+     "covered_pct": 76.0,
+     "release_after_end_s": 0
+    },
+    {
+     "start": 816,
+     "end": 990,
+     "n_spots": 8,
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 93.0,
+     "release_after_end_s": 10
+    },
+    {
+     "start": 1089,
+     "end": 1116,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 56.0,
+     "release_after_end_s": 3
+    },
+    {
+     "start": 1132,
+     "end": 1157,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 7,
+     "covered_pct": 72.0,
+     "release_after_end_s": 7
+    }
+   ],
+   "gold_live_spots": [
+    {
+     "start": 279,
+     "end": 287,
+     "note": "Asaf Granit / Dekel kitchen",
+     "detected": false,
+     "latency_s": null,
+     "covered_pct": 0.0
+    },
+    {
+     "start": 287,
+     "end": 338,
+     "note": "'Dubale' – Welfare ministry campaign",
+     "detected": true,
+     "latency_s": 27,
+     "covered_pct": 47.0
+    },
+    {
+     "start": 339,
+     "end": 363,
+     "note": "Rabin Center museum",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 363,
+     "end": 399,
+     "note": "Duty Free / James Richardson",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 399,
+     "end": 415,
+     "note": "Black November",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 62.0
+    },
+    {
+     "start": 416,
+     "end": 431,
+     "note": "Melisron apartments",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 431,
+     "end": 456,
+     "note": "Pandor doors",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 96.0
+    },
+    {
+     "start": 816,
+     "end": 841,
+     "note": "Sport 1 channels",
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 52.0
+    },
+    {
+     "start": 841,
+     "end": 894,
+     "note": "'חצי חינם' supermarket",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 894,
+     "end": 911,
+     "note": "Beko",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 912,
+     "end": 919,
+     "note": "Richard Clayderman concert",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 922,
+     "end": 936,
+     "note": "Partner phones",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 936,
+     "end": 961,
+     "note": "Egg council",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 961,
+     "end": 982,
+     "note": "China shopping month",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 982,
+     "end": 990,
+     "note": "Gulliver travel",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1089,
+     "end": 1103,
+     "note": "Partner Direct Fiber (split out of forme",
+     "detected": true,
+     "latency_s": 12,
+     "covered_pct": 14.0
+    },
+    {
+     "start": 1103,
+     "end": 1116,
+     "note": "Shufersal loan (part 1)",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1132,
+     "end": 1145,
+     "note": "Shufersal loan (part 2)",
+     "detected": true,
+     "latency_s": 7,
+     "covered_pct": 46.0
+    },
+    {
+     "start": 1145,
+     "end": 1157,
+     "note": "TV series package",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    }
+   ],
+   "gold_live_false_breaks": [
+    [
+     504,
+     515
+    ]
+   ]
+  },
+  "classifier+fingerprint": {
+   "threshold_on": 0.97,
+   "threshold_off": 0.728,
+   "silver_loho_pooled": {
+    "precision": 0.92,
+    "recall_ad_time_caught": 0.807,
+    "f1": 0.86,
+    "content_cut_pct": 0.93,
+    "ad_sec": 2010,
+    "content_sec": 15238
+   },
+   "silver_loho_per_station": {
+    "103fm": {
+     "precision": 0.939,
+     "recall_ad_time_caught": 0.874,
+     "f1": 0.905,
+     "content_cut_pct": 1.21,
+     "ad_sec": 1213,
+     "content_sec": 5687
+    },
+    "glz": {
+     "precision": 0.863,
+     "recall_ad_time_caught": 0.798,
+     "f1": 0.829,
+     "content_cut_pct": 0.99,
+     "ad_sec": 499,
+     "content_sec": 6385
+    },
+    "kan_bet": {
+     "precision": 0.943,
+     "recall_ad_time_caught": 0.55,
+     "f1": 0.695,
+     "content_cut_pct": 0.32,
+     "ad_sec": 298,
+     "content_sec": 3166
+    }
+   },
+   "gold": {
+    "precision": 0.868,
+    "recall_ad_time_caught": 0.962,
+    "f1": 0.913,
+    "content_cut_pct": 2.09,
+    "ad_sec": 397,
+    "content_sec": 2778
+   },
+   "gold_spots": [
+    {
+     "start": 279,
+     "end": 287,
+     "note": "Asaf Granit / Dekel kitchen",
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 62.0
+    },
+    {
+     "start": 287,
+     "end": 338,
+     "note": "'Dubale' – Welfare ministry campaign",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 339,
+     "end": 363,
+     "note": "Rabin Center museum",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 363,
+     "end": 399,
+     "note": "Duty Free / James Richardson",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 399,
+     "end": 415,
+     "note": "Black November",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 416,
+     "end": 431,
+     "note": "Melisron apartments",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 431,
+     "end": 456,
+     "note": "Pandor doors",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 96.0
+    },
+    {
+     "start": 816,
+     "end": 841,
+     "note": "Sport 1 channels",
+     "detected": true,
+     "latency_s": 5,
+     "covered_pct": 80.0
+    },
+    {
+     "start": 841,
+     "end": 894,
+     "note": "'חצי חינם' supermarket",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 894,
+     "end": 911,
+     "note": "Beko",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 912,
+     "end": 919,
+     "note": "Richard Clayderman concert",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 922,
+     "end": 936,
+     "note": "Partner phones",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 936,
+     "end": 961,
+     "note": "Egg council",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 961,
+     "end": 982,
+     "note": "China shopping month",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 982,
+     "end": 990,
+     "note": "Gulliver travel",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1089,
+     "end": 1103,
+     "note": "Partner Direct Fiber (split out of forme",
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 79.0
+    },
+    {
+     "start": 1103,
+     "end": 1116,
+     "note": "Shufersal loan (part 1)",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1132,
+     "end": 1145,
+     "note": "Shufersal loan (part 2)",
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 77.0
+    },
+    {
+     "start": 1145,
+     "end": 1157,
+     "note": "TV series package",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    }
+   ],
+   "gold_breaks": [
+    {
+     "start": 279,
+     "end": 456,
+     "n_spots": 7,
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 98.0,
+     "release_after_end_s": 0
+    },
+    {
+     "start": 816,
+     "end": 990,
+     "n_spots": 8,
+     "detected": true,
+     "latency_s": 5,
+     "covered_pct": 97.0,
+     "release_after_end_s": 10
+    },
+    {
+     "start": 1089,
+     "end": 1116,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 89.0,
+     "release_after_end_s": 8
+    },
+    {
+     "start": 1132,
+     "end": 1157,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 88.0,
+     "release_after_end_s": 7
+    }
+   ],
+   "gold_live_equivalent": {
+    "precision": 0.903,
+    "recall_ad_time_caught": 0.962,
+    "f1": 0.932,
+    "content_cut_pct": 1.48,
+    "ad_sec": 397,
+    "content_sec": 2766
+   },
+   "gold_live_breaks": [
+    {
+     "start": 279,
+     "end": 456,
+     "n_spots": 7,
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 98.0,
+     "release_after_end_s": 0
+    },
+    {
+     "start": 816,
+     "end": 990,
+     "n_spots": 8,
+     "detected": true,
+     "latency_s": 5,
+     "covered_pct": 97.0,
+     "release_after_end_s": 10
+    },
+    {
+     "start": 1089,
+     "end": 1116,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 89.0,
+     "release_after_end_s": 8
+    },
+    {
+     "start": 1132,
+     "end": 1157,
+     "n_spots": 2,
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 88.0,
+     "release_after_end_s": 7
+    }
+   ],
+   "gold_live_spots": [
+    {
+     "start": 279,
+     "end": 287,
+     "note": "Asaf Granit / Dekel kitchen",
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 62.0
+    },
+    {
+     "start": 287,
+     "end": 338,
+     "note": "'Dubale' – Welfare ministry campaign",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 339,
+     "end": 363,
+     "note": "Rabin Center museum",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 363,
+     "end": 399,
+     "note": "Duty Free / James Richardson",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 399,
+     "end": 415,
+     "note": "Black November",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 416,
+     "end": 431,
+     "note": "Melisron apartments",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 431,
+     "end": 456,
+     "note": "Pandor doors",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 96.0
+    },
+    {
+     "start": 816,
+     "end": 841,
+     "note": "Sport 1 channels",
+     "detected": true,
+     "latency_s": 5,
+     "covered_pct": 80.0
+    },
+    {
+     "start": 841,
+     "end": 894,
+     "note": "'חצי חינם' supermarket",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 894,
+     "end": 911,
+     "note": "Beko",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 912,
+     "end": 919,
+     "note": "Richard Clayderman concert",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 922,
+     "end": 936,
+     "note": "Partner phones",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 936,
+     "end": 961,
+     "note": "Egg council",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 961,
+     "end": 982,
+     "note": "China shopping month",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 982,
+     "end": 990,
+     "note": "Gulliver travel",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1089,
+     "end": 1103,
+     "note": "Partner Direct Fiber (split out of forme",
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 79.0
+    },
+    {
+     "start": 1103,
+     "end": 1116,
+     "note": "Shufersal loan (part 1)",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    },
+    {
+     "start": 1132,
+     "end": 1145,
+     "note": "Shufersal loan (part 2)",
+     "detected": true,
+     "latency_s": 3,
+     "covered_pct": 77.0
+    },
+    {
+     "start": 1145,
+     "end": 1157,
+     "note": "TV series package",
+     "detected": true,
+     "latency_s": 0,
+     "covered_pct": 100.0
+    }
+   ],
+   "gold_live_false_breaks": [
+    [
+     505,
+     515
+    ]
+   ]
+  },
+  "fingerprint_only_raw": {
+   "gold": {
+    "precision": 0.979,
+    "recall_ad_time_caught": 0.829,
+    "f1": 0.898,
+    "content_cut_pct": 0.25,
+    "ad_sec": 397,
+    "content_sec": 2778
+   }
+  }
+ },
+ "all_classifiers": {
+  "panns_emb+lr": {
+   "threshold": 0.95,
+   "silver_loho": {
+    "precision": 0.897,
+    "recall_ad_time_caught": 0.652,
+    "f1": 0.755,
+    "content_cut_pct": 0.98,
+    "ad_sec": 2010,
+    "content_sec": 15238
+   },
+   "gold": {
+    "precision": 0.855,
+    "recall_ad_time_caught": 0.816,
+    "f1": 0.835,
+    "content_cut_pct": 1.98,
+    "ad_sec": 397,
+    "content_sec": 2778
+   }
+  },
+  "panns_emb_clip+lr": {
+   "threshold": 0.96,
+   "silver_loho": {
+    "precision": 0.893,
+    "recall_ad_time_caught": 0.627,
+    "f1": 0.737,
+    "content_cut_pct": 0.99,
+    "ad_sec": 2010,
+    "content_sec": 15238
+   },
+   "gold": {
+    "precision": 0.863,
+    "recall_ad_time_caught": 0.854,
+    "f1": 0.858,
+    "content_cut_pct": 1.94,
+    "ad_sec": 397,
+    "content_sec": 2778
+   }
+  },
+  "panns_emb+mlp": {
+   "threshold": 0.94,
+   "silver_loho": {
+    "precision": 0.896,
+    "recall_ad_time_caught": 0.593,
+    "f1": 0.714,
+    "content_cut_pct": 0.91,
+    "ad_sec": 2010,
+    "content_sec": 15238
+   },
+   "gold": {
+    "precision": 0.875,
+    "recall_ad_time_caught": 0.849,
+    "f1": 0.862,
+    "content_cut_pct": 1.73,
+    "ad_sec": 397,
+    "content_sec": 2778
+   }
+  },
+  "light+lr": {
+   "threshold": 0.98,
+   "silver_loho": {
+    "precision": 0.872,
+    "recall_ad_time_caught": 0.591,
+    "f1": 0.704,
+    "content_cut_pct": 1.15,
+    "ad_sec": 2010,
+    "content_sec": 15238
+   },
+   "gold": {
+    "precision": 0.705,
+    "recall_ad_time_caught": 0.458,
+    "f1": 0.556,
+    "content_cut_pct": 2.74,
+    "ad_sec": 397,
+    "content_sec": 2778
+   }
+  },
+  "light+mlp": {
+   "threshold": 0.97,
+   "silver_loho": {
+    "precision": 0.89,
+    "recall_ad_time_caught": 0.614,
+    "f1": 0.727,
+    "content_cut_pct": 1.0,
+    "ad_sec": 2010,
+    "content_sec": 15238
+   },
+   "gold": {
+    "precision": 0.905,
+    "recall_ad_time_caught": 0.693,
+    "f1": 0.785,
+    "content_cut_pct": 1.04,
+    "ad_sec": 397,
+    "content_sec": 2778
+   }
+  }
+ },
+ "stress_excluded_segments": [
+  {
+   "binary": "ad",
+   "sec": 317,
+   "flagged": 218,
+   "flagged_pct": 68.8
+  },
+  {
+   "binary": "not_ad",
+   "sec": 410,
+   "flagged": 109,
+   "flagged_pct": 26.6
+  }
+ ]
+}
