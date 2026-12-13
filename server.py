@@ -6,6 +6,8 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from detector import Model, Hysteresis
 from fingerprint import Library
+from common import DATA_DIR, data_path
+from health import HealthTracker, FeedbackRateLimiter, hc_ping
 STATIONS = {
     "103fm": dict(name="103FM", url="https://cdn.cybercdn.live/103FM/Live/icecast.audio", referer="https://103fm.maariv.co.il/", preroll_s=16),
     "glz": dict(name="GLZ (Galei Tzahal)", url="https://glzwizzlv.bynetcdn.com/glz_mp3", referer="https://glfrp.glz.co.il/", preroll_s=3),
@@ -27,8 +29,11 @@ def mp3_byterate(b):
             ver = 1 if (b[i + 1] >> 3) & 3 == 3 else 2; br = MP3_KBPS[ver][(b[i + 2] >> 4) & 15]
             if br: return br * 1000 / 8
     return 16000.0
-SR = 16000; RING_S = 200; LOG = os.path.join(HERE, "logs"); os.makedirs(os.path.join(LOG, "clips"), exist_ok=True)
+SR = 16000; RING_S = 200; LOG = os.path.join(DATA_DIR, "logs"); os.makedirs(os.path.join(LOG, "clips"), exist_ok=True)
 def now(): return time.time()
+# Freshness/health layer (health.py). Station ids come from STATIONS so they can never drift from the real ones.
+HEALTH = HealthTracker(stations=list(STATIONS), reconnect=lambda sid: STATE["st"][sid].force_reconnect("watchdog: silent"))
+FB_LIMIT = FeedbackRateLimiter()
 def fpname(m): return m["brand"] if m["brand"] not in ("nan", "", "None") else m["note"][:30]
 def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
 
@@ -86,6 +91,7 @@ class Station:
             with self.lock:
                 i = self.wpos % len(self.ring); n = len(x); k = min(n, len(self.ring) - i)
                 self.ring[i:i + k] = x[:k]; self.ring[:n - k] = x[k:]; self.wpos += n
+            HEALTH.mark_audio(self.sid)
     def last(self, sec):
         with self.lock: e = self.wpos
         return self.get(e - int(sec * SR), e)
@@ -129,6 +135,7 @@ class Detector(threading.Thread):
             nxt += 1.0; time.sleep(max(0, nxt - now()))
             try: self.tick()
             except Exception: traceback.print_exc()
+            HEALTH.tick()  # the loop itself is alive (a hung tick() stops this and trips the watchdog)
     def tick(self):
         """Process every new 2 s frame (1 s hop) since the last tick. Streams arrive in bursts
         (103FM's CDN sends ~6 s of audio every ~6 s), so several frames may be pending."""
@@ -146,6 +153,7 @@ class Detector(threading.Thread):
                 s.reset = False; s.proc = s.conn_sample + int(s.cfg["preroll_s"] * SR); s.hyst = Hysteresis(**self.hcfg)
                 if s.cur_break: self.close_break(s, s.last_tf, interrupted=True)
                 s.state = "content"; s.since = s.connected_at or t0
+                HEALTH.reset_station(s.sid, s.since)  # /v2/state says "unknown" again until the first post-pre-roll decision
                 s.timeline.clear(); s.timeline.append((s.since, "content"))
             with s.lock: w = s.wpos
             if w - s.proc > (RING_S - 20) * SR: s.proc = w - 10 * SR  # fell too far behind
@@ -175,6 +183,7 @@ class Detector(threading.Thread):
                 if st == "ad": s.cur_break = dict(station=s.sid, start=stamp, start_hms=time.strftime("%H:%M:%S", time.localtime(stamp)), max_p=ps, fp_hits=[], end_sample=None)
                 elif s.cur_break: self.close_break(s, stamp, a + W)
             s.state = st
+            HEALTH.mark_decision(s.sid, st == "ad", float(p), heard_at=s.since)  # since = the v1 back-dated stamp, see health.py
             if st == "ad" and s.cur_break:
                 s.cur_break["max_p"] = max(s.cur_break["max_p"], ps)
                 if ok and fpname(meta) not in s.cur_break["fp_hits"]: s.cur_break["fp_hits"].append(fpname(meta))
@@ -200,7 +209,7 @@ class Detector(threading.Thread):
 
 def maybe_reload_model(det):
     """Pick up a model that a successful nightly retrain just wrote, without dropping the streams."""
-    path = os.path.join(HERE, "models", "ad_clf.pkl")
+    path = data_path("models", "ad_clf.pkl")
     try:
         mt = os.path.getmtime(path)
     except OSError:
@@ -222,7 +231,7 @@ def maybe_reload_model(det):
                 st.hyst.thr_on, st.hyst.thr_off = det.hcfg["thr_on"], det.hcfg["thr_off"]
                 st.hyst.enter_s, st.hyst.exit_s = det.hcfg["enter_s"], det.hcfg["exit_s"]
         det._model_mtime = mt
-        log("reloaded model", new.m["kind"], new.cfg)
+        HEALTH.model_loaded(model_version(path)); log("reloaded model", new.m["kind"], new.cfg)
     except Exception:
         traceback.print_exc()
 
@@ -242,15 +251,21 @@ class NightlyRetrain(threading.Thread):
                 time.sleep(60)
             if (datetime.datetime.now() - target).total_seconds() > 6 * 3600:
                 continue
+            hc = os.environ.get("ADSKIPPER_HC_RETRAIN_URL", "").strip()
             try:
-                log("nightly retrain starting")
-                r = subprocess.run([sys.executable, os.path.join(HERE, "retrain.py")],
+                log("nightly retrain starting"); hc_ping(hc, "/start")
+                env = {**os.environ, "TORCH_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}  # leave the cores to the detector
+                r = subprocess.run([sys.executable, os.path.join(HERE, "retrain.py")], env=env, preexec_fn=lambda: os.nice(10),
                                    cwd=HERE, capture_output=True, text=True, timeout=1800)
                 (log("nightly retrain:\n" + (r.stdout or r.stderr or "")[-2000:]) if (r.stdout or r.stderr) else None)
                 if r.returncode:
                     log("nightly retrain exited", r.returncode)
+                hc_ping(hc, "" if r.returncode == 0 else "/fail")
             except Exception:
-                traceback.print_exc()
+                traceback.print_exc(); hc_ping(hc, "/fail")
+
+def model_version(path):
+    return time.strftime("%Y%m%d-%H%M%S", time.localtime(os.path.getmtime(path)))
 
 FB_DIR = os.path.join(LOG, "feedback")
 FB_LOCK = threading.Lock()
@@ -309,7 +324,7 @@ def feedback_status():
                 except Exception:
                     pass
     last = None
-    rp = os.path.join(HERE, "reports", "retrain.json")
+    rp = data_path("reports", "retrain.json")
     if os.path.isfile(rp):
         try:
             last = json.load(open(rp))
@@ -365,10 +380,13 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self.send(400, b"invalid json", "text/plain")
         if p == "/feedback":
+            who = str(body.get("install_id") or (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip())[:64]
+            if not FB_LIMIT.allow(who):
+                return self.send(429, json.dumps({"error": "too many feedback taps, try later"}).encode(), "application/json")
             sid = (body.get("station") or body.get("station_id") or "").strip()
             label = (body.get("label") or "").strip()
             heard = body.get("heard_ts")
-            extra = {k: body[k] for k in ("behind_live_s", "delay_s", "app") if k in body}
+            extra = {k: body[k] for k in ("behind_live_s", "delay_s", "app", "install_id") if k in body}
             code, rec = save_feedback(sid, label, heard, extra or None)
             return self.send(code, json.dumps(rec, ensure_ascii=False).encode(), "application/json; charset=utf-8")
         return self.send(404, b"not found", "text/plain")
@@ -384,6 +402,12 @@ class H(BaseHTTPRequestHandler):
         if p in ("/", "/index.html"):
             return self.send(200, open(os.path.join(HERE, "web/index.html"), "rb").read(), "text/html; charset=utf-8")
         if p == "/app" or p.startswith("/app/"): return self.serve_app(p)
+        if p == "/healthz":
+            code, body = HEALTH.liveness(); return self.send(code, json.dumps(body).encode(), "application/json")
+        if p == "/readyz":
+            code, body = HEALTH.readiness(); return self.send(code, json.dumps(body).encode(), "application/json")
+        if p == "/v2/state":
+            return self.send(200, json.dumps(HEALTH.state_v2()).encode(), "application/json; charset=utf-8")
         if p == "/state":
             return self.send(200, json.dumps(snapshot(), ensure_ascii=False).encode(), "application/json; charset=utf-8")
         if p == "/feedback":
@@ -447,11 +471,12 @@ class H(BaseHTTPRequestHandler):
         self.send(404, b"not found", "text/plain")
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=8765); ap.add_argument("--no-fp", action="store_true")
+    ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=int(os.environ.get("ADSKIPPER_PORT", "8765"))); ap.add_argument("--no-fp", action="store_true")
     a = ap.parse_args()
-    m = Model(); lib = None if a.no_fp else Library.load(os.path.join(HERE, "models/fp_library.pkl"))
+    m = Model(); lib = None if a.no_fp else Library.load(data_path("models", "fp_library.pkl", seed="models/fp_library.pkl"))
+    HEALTH.model_loaded(model_version(data_path("models", "ad_clf.pkl")))
     st = {k: Station(k, v) for k, v in STATIONS.items()}
     det = Detector(st, m, lib, m.cfg.get("fp_votes", 15)); det.start(); STATE.update(st=st, det=det)
-    NightlyRetrain().start()
+    NightlyRetrain().start(); HEALTH.start()
     log("model", m.m["kind"], m.cfg, "| listening on", a.port)
     srv = ThreadingHTTPServer(("0.0.0.0", a.port), H); srv.daemon_threads = True; srv.serve_forever()

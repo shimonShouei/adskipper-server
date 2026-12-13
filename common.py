@@ -1,8 +1,18 @@
 """Shared feature code: 16 kHz mono in -> per-frame features (2 s window, 1 s hop)."""
 import os, subprocess, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Everything the server WRITES (logs/, feedback, clips, retrained models, reports) lives under DATA_DIR so a container can
+# mount one volume. Read-only inputs (feats/, data/labels/, web/) stay next to the code.
+DATA_DIR = os.environ.get("ADSKIPPER_DATA_DIR", HERE)
+def data_path(*parts, seed=None):
+    """DATA_DIR/<parts>. First use seeds it from the copy baked into the image (seed=<path under HERE>), never overwriting."""
+    p = os.path.join(DATA_DIR, *parts)
+    if seed and DATA_DIR != HERE and not os.path.exists(p):
+        import shutil
+        os.makedirs(os.path.dirname(p), exist_ok=True); shutil.copy2(os.path.join(HERE, seed), p)
+    return p
 SR = 16000; WIN = 2.0; HOP = 1.0
-PANNS_CKPT = os.environ.get("ADSKIPPER_PANNS_CKPT", os.path.join(HERE, "panns_data", "Cnn14_mAP=0.431.pth"))
+PANNS_CKPT = os.environ.get("ADSKIPPER_PANNS_CKPT", os.path.join(DATA_DIR, "panns_data", "Cnn14_mAP=0.431.pth"))
 
 def load16k(path, offset=None, duration=None):
     cmd = ["ffmpeg", "-nostdin", "-v", "error"]

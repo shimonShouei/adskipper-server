@@ -41,8 +41,9 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
-STATIONS = [s.strip() for s in os.environ.get("ADSKIPPER_STATIONS", "103fm,glz,kanbet").split(",") if s.strip()]
+STATIONS = [s.strip() for s in os.environ.get("ADSKIPPER_STATIONS", "103fm,glz,kan_bet").split(",") if s.strip()]
 STALE_AUDIO_S = _env_float("ADSKIPPER_STALE_AUDIO_S", 10)        # older audio => "unknown"
+STALE_DECISION_S = _env_float("ADSKIPPER_STALE_DECISION_S", 15)  # no new decision (detector thread dead/slow) => "unknown"
 RECONNECT_AFTER_S = _env_float("ADSKIPPER_RECONNECT_AFTER_S", 30)  # silent station => reconnect
 EXIT_TICK_STALE_S = _env_float("ADSKIPPER_EXIT_TICK_STALE_S", 60)  # main loop frozen => exit
 EXIT_ALL_SILENT_S = _env_float("ADSKIPPER_EXIT_ALL_SILENT_S", 300) # every station silent => exit
@@ -85,14 +86,25 @@ class HealthTracker:
         self._model_version = version
 
     def mark_audio(self, station: str) -> None:
-        self._st[station].last_audio = time.time()
+        st = self._st.get(station)  # called from the PCM reader thread: an unknown id must never raise there
+        if st is not None:
+            st.last_audio = time.time()
+
+    def reset_station(self, station: str, since: Optional[float] = None) -> None:
+        """Stream (re)connected: the old verdict is void until the first decision after the pre-roll."""
+        with self._lock:
+            st = self._st.get(station)
+            if st is not None:
+                st.is_ad, st.p, st.last_decision, st.since = None, None, 0.0, since or time.time()
 
     def mark_decision(self, station: str, is_ad: bool, p: Optional[float] = None,
                       heard_at: Optional[float] = None) -> None:
         """heard_at: wall-clock time of the newest audio this decision used (defaults to now)."""
         now = time.time()
         with self._lock:
-            st = self._st[station]
+            st = self._st.get(station)
+            if st is None:
+                return
             if st.is_ad is None or st.is_ad != is_ad:
                 st.since = heard_at or now
             st.is_ad, st.p, st.last_decision = is_ad, p, now
@@ -102,7 +114,8 @@ class HealthTracker:
         st = self._st[name]
         audio_age = (now - st.last_audio) if st.last_audio else None
         fresh = audio_age is not None and audio_age <= STALE_AUDIO_S
-        if not fresh or st.is_ad is None or self._model_version is None:
+        decided = st.last_decision and (now - st.last_decision) <= STALE_DECISION_S
+        if not fresh or not decided or st.is_ad is None or self._model_version is None:
             status = "unknown"
         else:
             status = "ad" if st.is_ad else "content"
@@ -194,6 +207,11 @@ class HealthTracker:
             urllib.request.urlopen(urllib.request.Request(url, data=data), timeout=10)
         except Exception as e:  # network blips must not kill the heartbeat thread
             log.warning("healthchecks ping failed (%s): %s", url[:40], e)
+
+
+def hc_ping(base_url: str, suffix: str = "") -> None:
+    """Healthchecks.io ping (suffix '' = success, '/start', '/fail'). Never raises."""
+    HealthTracker._ping(base_url.rstrip("/") + suffix if base_url else "")
 
 
 class FeedbackRateLimiter:

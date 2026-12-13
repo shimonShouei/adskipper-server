@@ -1,14 +1,15 @@
 """Runtime detector: predict(audio_16k_mono_chunk) -> p_ad, plus causal smoothing + hysteresis state machine."""
 import numpy as np, pickle, collections, os
-from common import SR, WIN, light_feats
+from common import SR, WIN, light_feats, data_path
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 class Model:
-    def __init__(self, path=os.path.join(HERE, "models/ad_clf.pkl")):
+    def __init__(self, path=None):
+        path = path or data_path("models", "ad_clf.pkl", seed="models/ad_clf.pkl")
         self.m = pickle.load(open(path, "rb"))   # dict(kind, scaler, clf, cfg)
         self.cfg = self.m["cfg"]; self.panns = None
         if self.m["kind"].startswith("panns"):
-            from common import Panns; self.panns = Panns(threads=2)
+            from common import Panns; self.panns = Panns(threads=int(os.environ.get("TORCH_NUM_THREADS", "2")))
     def feats(self, frames):
         if self.m["kind"] == "light": return np.stack([light_feats(f) for f in frames])
         e, c = self.panns.embed(frames)

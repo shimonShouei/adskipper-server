@@ -14,15 +14,15 @@ os.chdir(HERE)
 sys.path.insert(0, HERE)
 from labels import STEMS, silver_decis, gold_decis, frame_labels, sec_labels
 from detector import Hysteresis
-from common import SR, WIN, HOP, frame_audio, load16k
+from common import SR, WIN, HOP, frame_audio, load16k, DATA_DIR, data_path
 
 GOLD_STEM = "gold_103fm_2026-11-02"
-FEEDBACK_DIR = os.path.join(HERE, "logs", "feedback")
+FEEDBACK_DIR = os.path.join(DATA_DIR, "logs", "feedback")
 LABELS = os.path.join(FEEDBACK_DIR, "labels.jsonl")
 FEAT_DIR = os.path.join(FEEDBACK_DIR, "feats")
-MODEL = os.path.join(HERE, "models", "ad_clf.pkl")
-REPORT = os.path.join(HERE, "reports", "retrain.json")
-LOCK = os.path.join(HERE, "logs", "retrain.lock")
+MODEL = data_path("models", "ad_clf.pkl", seed="models/ad_clf.pkl")
+REPORT = data_path("reports", "retrain.json")
+LOCK = os.path.join(DATA_DIR, "logs", "retrain.lock")
 KW = dict(smooth=7, enter_s=2, exit_s=4)
 THRS = np.round(np.arange(0.3, 0.995, 0.01), 2)
 FPT = 15
@@ -262,7 +262,7 @@ def run(force=False):
     if need_embed:
         print(f"embedding {len(need_embed)} new feedback clips…", flush=True)
         from common import Panns
-        panns = Panns(threads=2)
+        panns = Panns(threads=int(os.environ.get("TORCH_NUM_THREADS", "2")))
     Xf, yf, used = feedback_frames(rows, panns)
     report["n_feedback_frames"] = int(len(yf))
     report["feedback_ids"] = used
@@ -336,7 +336,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
-    os.makedirs(os.path.join(HERE, "logs"), exist_ok=True)
+    os.makedirs(os.path.join(DATA_DIR, "logs"), exist_ok=True); os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     fd = os.open(LOCK, os.O_CREAT | os.O_RDWR)
     try:
         import fcntl
