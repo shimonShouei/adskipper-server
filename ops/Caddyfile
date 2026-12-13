@@ -1,0 +1,27 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Automatic Let's Encrypt certificate for api.<your-domain>. Needs DNS-only (grey cloud) A record + ports 80/443 open.
+api.{$DOMAIN} {
+	# Only compress text-ish responses. The app also uses /stream/<id> (audio/mpeg) and /events (SSE) through here.
+	encode zstd gzip {
+		match {
+			header Content-Type application/json*
+			header Content-Type text/html*
+		}
+	}
+
+	# State must never be cached anywhere between server and phone.
+	@state path /state /v2/state
+	header @state Cache-Control "no-store"
+
+	reverse_proxy detector:8765 {
+		flush_interval -1   # stream audio/SSE as it arrives
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

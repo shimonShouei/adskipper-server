@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "api_bases": ["https://api.example.com"],
+  "poll_interval_s": 2,
+  "stale_after_s": 10,
+  "min_build": 0,
+  "update_url": "https://api.example.com/app",
+  "offset_s": { "103fm": 0, "glz": 0, "kan_bet": 0 }
+}

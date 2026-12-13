@@ -1,0 +1,10 @@
+[Unit]
+Description=Run AdSkipper backup nightly after the 03:15 retrain
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Asia/Jerusalem
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

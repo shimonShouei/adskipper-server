@@ -1,0 +1,10 @@
+[Unit]
+Description=AdSkipper nightly offsite backup (restic)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/adskipper/deploy/backup.sh
+Nice=15
+IOSchedulingClass=idle

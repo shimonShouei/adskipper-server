@@ -1,0 +1,16 @@
+# Transitional: serves the old ngrok static domain from the VM so v1.2.6 installs land on the reliable box.
+# Install the ngrok agent, run `ngrok config add-authtoken <token>` as root, stop the agent in the sandbox FIRST,
+# then: cp ngrok-legacy.service /etc/systemd/system/ && systemctl enable --now ngrok-legacy
+[Unit]
+Description=ngrok tunnel for legacy AdSkipper clients
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+# The live domain is https://dugout-treading-email.ngrok-free.dev (".dev", not ".app").
+ExecStart=/usr/local/bin/ngrok http 8765 --url https://dugout-treading-email.ngrok-free.dev --log=stdout --log-format=logfmt
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

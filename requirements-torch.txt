@@ -1,0 +1,2 @@
+# CPU-only torch, pinned to what the live server runs (box: 2.15.0+cpu). The +cpu build exists for x86_64 AND aarch64 on the PyTorch CPU index.
+torch==2.15.0+cpu

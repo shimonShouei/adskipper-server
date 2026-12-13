@@ -1,0 +1,47 @@
+# Lives in /opt/adskipper on the server, next to .env and Caddyfile.
+# The image is built by deploy/deploy.sh and tagged with the git SHA; TAG in .env picks which one runs.
+name: adskipper
+
+services:
+  detector:
+    image: adskipper:${TAG:?set TAG in .env}
+    restart: unless-stopped          # restarts on crash and on the watchdog's os._exit(1)
+    env_file: .env
+    environment:
+      ADSKIPPER_DATA_DIR: /data
+      ADSKIPPER_PORT: "8765"
+      ADSKIPPER_PANNS_CKPT: /data/models/Cnn14_mAP=0.431.pth   # 327 MB, not in the image (see .dockerignore)
+      ADSKIPPER_APP_DIR: /data/app_web                         # APK + web build served at /app (v1.3 update_url)
+    volumes:
+      - ./data:/data                 # models/ (checkpoint, retrained clf), logs/feedback, reports/, app_web/
+    ports:
+      # Loopback only: for curl, the deploy readiness check, and host-level
+      # Tailscale Funnel / ngrok during the legacy-client transition.
+      - "127.0.0.1:8765:8765"
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [detector]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data             # certificates; keep this volume
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy_data:
+  caddy_config:
