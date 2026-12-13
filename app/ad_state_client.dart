@@ -85,6 +85,10 @@ class AdStateClient {
   Map<String, StationState> _last = {};
   int _failures = 0;
 
+  /// server clock minus phone clock, seconds (from /v2/state `server_time`, RTT-compensated). `since` is a SERVER
+  /// timestamp, so the phone must compare it against server time, not its own (phones are often seconds off).
+  double clockSkewS = 0;
+
   /// True while ad-skipping is live; drive the "Ad-skip paused" chip from this.
   bool get healthy => DateTime.now().difference(_lastOk).inMilliseconds < cfg.staleAfterS * 1000;
 
@@ -112,11 +116,16 @@ class AdStateClient {
 
   Future<bool> _tryBase(int idx) async {
     try {
+      final sentAt = DateTime.now();
       final r = await http
           .get(Uri.parse('${cfg.apiBases[idx]}/v2/state'))
           .timeout(const Duration(seconds: 3));
       if (r.statusCode != 200) return false;
       final j = jsonDecode(r.body) as Map<String, dynamic>;
+      final serverTime = (j['server_time'] as num?)?.toDouble();
+      final skew = serverTime == null
+          ? null
+          : serverTime - (sentAt.millisecondsSinceEpoch + DateTime.now().millisecondsSinceEpoch) / 2000.0;
       final stations = (j['stations'] as Map<String, dynamic>);
       final parsed = <String, StationState>{};
       var anyFresh = false;
@@ -132,6 +141,7 @@ class AdStateClient {
       });
       if (!anyFresh) return false; // a reachable but deaf server is not a healthy server
       _last = parsed;
+      if (skew != null) clockSkewS = skew;
       _baseIdx = idx;
       _lastOk = DateTime.now();
       _failures = 0;
@@ -149,12 +159,13 @@ String? pickTarget({
   required List<String> ranked, // best first
   required Map<String, StationState> state, // from AdStateClient.current
   required Map<String, double> offsetS,
+  double clockSkewS = 0, // AdStateClient.clockSkewS
 }) {
   final cur = state[current] ?? StationState.unknown;
   if (cur.status != AdStatus.ad) return null; // content or unknown: never cut
   final since = cur.since;
   if (since != null) {
-    final nowS = DateTime.now().millisecondsSinceEpoch / 1000.0;
+    final nowS = DateTime.now().millisecondsSinceEpoch / 1000.0 + clockSkewS; // in server time
     final reachesPhoneAt = since + (offsetS[current] ?? 0);
     if (nowS < reachesPhoneAt) return null; // the ad hasn't reached the listener yet: wait
   }
